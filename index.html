@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Colombia en 1821: Decisiones de Nación</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f1ea;
+    margin: 0;
+    padding: 0;
+  }
+  #game-container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px 15px 40px;
+  }
+  h1, h2, h3 {
+    text-align: center;
+    margin-top: 5px;
+  }
+  .center {
+    text-align: center;
+  }
+  .bars-container {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 15px 0 25px;
+  }
+  .bar-wrapper {
+    flex: 1;
+  }
+  .bar-label {
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .bar {
+    width: 100%;
+    height: 18px;
+    background: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.3s;
+  }
+  .bar-fill.popularidad {
+    background: #1e88e5;
+  }
+  .bar-fill.estabilidad {
+    background: #43a047;
+  }
+  #status {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+    font-size: 14px;
+  }
+  #question-box {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 15px 18px 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  #contexto {
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  #dilema {
+    font-weight: bold;
+    margin-bottom: 12px;
+  }
+  .option-btn {
+    display: block;
+    width: 100%;
+    margin: 6px 0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
+  }
+  .liberal {
+    background: #e3f2fd;
+  }
+  .conservador {
+    background: #fbe9e7;
+  }
+  .option-btn:hover {
+    filter: brightness(0.96);
+  }
+  #feedback {
+    margin-top: 10px;
+    font-weight: bold;
+    min-height: 20px;
+  }
+  #start-screen, #end-screen {
+    text-align: center;
+    margin-top: 20px;
+  }
+  .ideology-btn {
+    padding: 10px 18px;
+    margin: 8px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .ideology-btn.liberal {
+    background: #e3f2fd;
+  }
+  .ideology-btn.conservador {
+    background: #fbe9e7;
+  }
+  #next-btn, #restart-btn {
+    margin-top: 15px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    background: #424242;
+    color: white;
+  }
+  #next-btn:disabled {
+    background: #9e9e9e;
+    cursor: default;
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <h1>Colombia en 1821: Decisiones de Nación</h1>
+  <h3>Escoge tu camino: liberal o conservador</h3>
+
+  <div id="start-screen">
+    <p class="center">Primero, elige tu ideología política para el juego:</p>
+    <button class="ideology-btn liberal" onclick="setIdeology('liberal')">Liberal</button>
+    <button class="ideology-btn conservador" onclick="setIdeology('conservador')">Conservador</button>
+    <p id="chosen-ideology" class="center" style="margin-top:10px;font-weight:bold;"></p>
+    <button id="start-btn" onclick="startGame()" disabled>Comenzar juego</button>
+  </div>
+
+  <div id="game-screen" style="display:none;">
+    <div class="bars-container">
+      <div class="bar-wrapper">
+        <div class="bar-label">Popularidad dentro del partido: <span id="pop-value">100%</span></div>
+        <div class="bar">
+          <div class="bar-fill popularidad" id="pop-bar"></div>
+        </div>
+      </div>
+      <div class="bar-wrapper">
+        <div class="bar-label">Estabilidad del país: <span id="stab-value">100%</span></div>
+        <div class="bar">
+          <div class="bar-fill estabilidad" id="stab-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="status">
+      <div>Ideología: <span id="status-ideology"></span></div>
+      <div>Estrellas: <span id="stars">3</span> ⭐</div>
+      <div>Situación: <span id="question-number">1</span>/10</div>
+    </div>
+
+    <div id="question-box">
+      <div id="contexto"></div>
+      <div id="dilema"></div>
+      <button id="optionA" class="option-btn liberal" onclick="answer('A')"></button>
+      <button id="optionB" class="option-btn conservador" onclick="answer('B')"></button>
+      <div id="feedback"></div>
+      <div class="center">
+        <button id="next-btn" onclick="nextQuestion()" disabled>Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="end-screen" style="display:none;">
+    <h2 id="end-title"></h2>
+    <p id="end-message"></p>
+    <button id="restart-btn" onclick="restartGame()">Jugar de nuevo</button>
+  </div>
+</div>
+
+<script>
+  // --- DATA: PREGUNTAS ---
+  const questions = [
+    {
+      titulo: "Nivel 1 — La Constitución de Cúcuta (1821)",
+      contexto: "El Congreso discute cómo organizar el nuevo Estado tras la independencia.",
+      dilema: "¿Qué tipo de gobierno debe adoptar la Gran Colombia?",
+      A: { texto: "Proponer un sistema más federal, donde las provincias tengan autonomía.", ideologia: "liberal" },
+      B: { texto: "Defender un gobierno central fuerte para evitar divisiones internas.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 2 — La Iglesia y el Estado",
+      contexto: "La Iglesia Católica tiene gran influencia en educación, tierras y vida pública.",
+      dilema: "¿Debe el Estado limitar su poder?",
+      A: { texto: "Separar parcialmente Iglesia y Estado, reduciendo su control sobre la educación.", ideologia: "liberal" },
+      B: { texto: "Mantener la alianza tradicional entre Iglesia y gobierno.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 3 — Abolición de la esclavitud",
+      contexto: "En 1821 se discute la Ley de Libertad de Vientres.",
+      dilema: "¿Cómo avanzar hacia la libertad?",
+      A: { texto: "Apoyar la libertad inmediata de los hijos de esclavizados y acelerar la abolición.", ideologia: "liberal" },
+      B: { texto: "Mantener la libertad gradual para evitar crisis económicas.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 4 — Organización territorial",
+      contexto: "Las provincias reclaman autonomía para manejar impuestos y milicias.",
+      dilema: "¿Quién debe controlar los recursos?",
+      A: { texto: "Permitir que las provincias administren sus propios ingresos.", ideologia: "liberal" },
+      B: { texto: "Centralizar la recaudación para fortalecer el Estado nacional.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 5 — Educación pública",
+      contexto: "Se debate si el Estado debe crear escuelas públicas.",
+      dilema: "¿Quién debe dirigir la educación?",
+      A: { texto: "Crear escuelas laicas administradas por el Estado.", ideologia: "liberal" },
+      B: { texto: "Mantener la educación bajo supervisión de la Iglesia.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 6 — Fuerzas Armadas",
+      contexto: "Tras la independencia, el ejército es poderoso y costoso.",
+      dilema: "¿Qué hacer con él?",
+      A: { texto: "Reducir el ejército y fortalecer milicias locales.", ideologia: "liberal" },
+      B: { texto: "Mantener un ejército nacional fuerte para garantizar el orden.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 7 — Comercio internacional",
+      contexto: "Se discuten aranceles y apertura económica.",
+      dilema: "¿Cómo manejar el comercio exterior?",
+      A: { texto: "Bajar aranceles y abrir el país al comercio internacional.", ideologia: "liberal" },
+      B: { texto: "Proteger la industria local con aranceles altos.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 8 — Ciudadanía y voto",
+      contexto: "Se debate quién debe tener derecho al voto.",
+      dilema: "¿Debe ampliarse la ciudadanía?",
+      A: { texto: "Permitir el voto a más ciudadanos, incluso sin grandes propiedades.", ideologia: "liberal" },
+      B: { texto: "Mantener el voto restringido a propietarios y élites educadas.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 9 — Libertad de prensa",
+      contexto: "Surgen periódicos con críticas al gobierno.",
+      dilema: "¿Debe regularse la prensa?",
+      A: { texto: "Defender la libertad de prensa incluso si incomoda al gobierno.", ideologia: "liberal" },
+      B: { texto: "Regular la prensa para evitar “desorden social”.", ideologia: "conservador" }
+    },
+    {
+      titulo: "Nivel 10 — Reforma agraria temprana",
+      contexto: "Grandes haciendas dominan la economía.",
+      dilema: "¿Debe el Estado intervenir?",
+      A: { texto: "Promover acceso a tierras para pequeños campesinos.", ideologia: "liberal" },
+      B: { texto: "Mantener la estructura tradicional de haciendas.", ideologia: "conservador" }
+    }
+  ];
+
+  // --- ESTADO DEL JUEGO ---
+  let playerIdeology = null;
+  let currentQuestion = 0;
+  let stars = 3;
+  let popularidad = 100;
+  let estabilidad = 100;
+  let answered = false;
+
+  // --- UI HELPERS ---
+  function setIdeology(ideology) {
+    playerIdeology = ideology;
+    const text = ideology === 'liberal' ? 'Has elegido la ideología LIBERAL.' : 'Has elegido la ideología CONSERVADORA.';
+    document.getElementById('chosen-ideology').textContent = text;
+    document.getElementById('start-btn').disabled = false;
+  }
+
+  function startGame() {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'block';
+    document.getElementById('status-ideology').textContent = playerIdeology.toUpperCase();
+    updateBars();
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    answered = false;
+    document.getElementById('next-btn').disabled = true;
+    document.getElementById('feedback').textContent = '';
+
+    if (currentQuestion >= questions.length) {
+      endGame("win");
+      return;
+    }
+
+    const q = questions[currentQuestion];
+    document.getElementById('question-number').textContent = currentQuestion + 1;
+    document.getElementById('contexto').innerHTML = `<strong>${q.titulo}</strong><br>${q.contexto}`;
+    document.getElementById('dilema').textContent = q.dilema;
+    document.getElementById('optionA').textContent = "Opción A (Liberal): " + q.A.texto;
+    document.getElementById('optionB').textContent = "Opción B (Conservadora): " + q.B.texto;
+  }
+
+  function updateBars() {
+    popularidad = Math.max(0, Math.min(100, popularidad));
+    estabilidad = Math.max(0, Math.min(100, estabilidad));
+
+    document.getElementById('pop-bar').style.width = popularidad + "%";
+    document.getElementById('stab-bar').style.width = estabilidad + "%";
+    document.getElementById('pop-value').textContent = popularidad + "%";
+    document.getElementById('stab-value').textContent = estabilidad + "%";
+    document.getElementById('stars').textContent = stars;
+
+    if (popularidad <= 0 || estabilidad <= 0 || stars <= 0) {
+      endGame("lose");
+    }
+  }
+
+  function answer(option) {
+    if (answered) return;
+    answered = true;
+
+    const q = questions[currentQuestion];
+    const chosen = option === 'A' ? q.A : q.B;
+    const correct = (chosen.ideologia === playerIdeology);
+
+    if (correct) {
+      stars += 1;
+      popularidad += 10;
+      estabilidad += 5;
+      document.getElementById('feedback').textContent = "Decisión alineada con tu ideología. Ganas 1 estrella.";
+    } else {
+      stars -= 2;
+      popularidad -= 5;
+      estabilidad -= 15;
+      document.getElementById('feedback').textContent = "Decisión contraria a tu ideología. Pierdes 2 estrellas.";
+    }
+
+    updateBars();
+    if (stars > 0 && popularidad > 0 && estabilidad > 0) {
+      document.getElementById('next-btn').disabled = false;
+    }
+  }
+
+  function nextQuestion() {
+    currentQuestion++;
+    if (stars >= 10) {
+      endGame("win");
+    } else {
+      loadQuestion();
+    }
+  }
+
+  function endGame(result) {
+    document.getElementById('game-screen').style.display = 'none';
+    document.getElementById('end-screen').style.display = 'block';
+
+    if (result === "win" && stars >= 10 && popularidad > 0 && estabilidad > 0) {
+      document.getElementById('end-title').textContent = "¡Has ganado!";
+      document.getElementById('end-message').textContent =
+        "Has alcanzado 10 estrellas y mantenido la estabilidad y popularidad por encima de 0%. " +
+        "Obtienes el título de “Arquitecto de la República”.";
+    } else {
+      document.getElementById('end-title').textContent = "Has perdido";
+      document.getElementById('end-message').textContent =
+        "Las tensiones políticas y sociales superaron tu liderazgo. La joven república deberá buscar otro camino.";
+    }
+  }
+
+  function restartGame() {
+    playerIdeology = null;
+    currentQuestion = 0;
+    stars = 3;
+    popularidad = 100;
+    estabilidad = 100;
+    answered = false;
+
+    document.getElementById('end-screen').style.display = 'none';
+    document.getElementById('start-screen').style.display = 'block';
+    document.getElementById('chosen-ideology').textContent = '';
+    document.getElementById('start-btn').disabled = true;
+  }
+</script>
+</body>
+</html>
